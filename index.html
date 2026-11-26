@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boudhanath Stupa 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig und ehrfürchtig, ein Pilgerplatz am Morgen
+   IDEA: die Kora – man umrundet die Stupa wie ein Pilger im Uhrzeigersinn
+   PICTURE: die Stupa selbst, vollflächig in 3D, mit Gebetsfahnen, Pilgern und Talhügeln
+   COLOUR and TYPE: Kalkweiß, Safran, Mönchsrot, Himmelblau; Yatra One + Mukta
+   LAYOUT: Vollbild-Szene, Titel oben links, Info-Tafel rechts, Steuerleiste unten */
+:root{color-scheme:light dark;
+  --panel:light-dark(rgba(255,251,243,.93),rgba(32,18,24,.9));
+  --ink:light-dark(#2b1a14,#f5ece2);
+  --muted:light-dark(#6d5649,#cdb9a9);
+  --title:light-dark(#7a1f2b,#f3b548);
+  --accent:#e39a17;
+  --line:light-dark(rgba(122,31,43,.18),rgba(255,214,170,.18));
+  --btn:light-dark(#fff,#3b232a);
+  --on:light-dark(#7a1f2b,#e39a17);
+  --onInk:light-dark(#fff,#2a140f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#dfe7ea;color:var(--ink);font:16px/1.55 Mukta,system-ui,sans-serif}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none;outline:none;cursor:grab}
+#scene:active{cursor:grabbing}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(40,20,10,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#head{position:fixed;top:16px;left:16px;max-width:min(430px,calc(100vw - 410px));padding:14px 18px 12px}
+h1{font:400 clamp(32px,4.6vw,48px)/1.05 'Yatra One',Georgia,serif;color:var(--title);margin:0;text-wrap:balance}
+#head p{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.4}
+#info{position:fixed;top:16px;right:16px;width:350px;max-height:calc(100dvh - 112px);overflow:auto;padding:18px 20px}
+#info h2{font:400 26px/1.1 'Yatra One',Georgia,serif;color:var(--title);margin:0 0 6px}
+#info h3{font-size:14px;font-weight:600;color:var(--muted);margin:18px 0 6px}
+#dText{margin:0;font-size:16px}
+.facts{margin:0;display:grid;gap:6px}
+.facts div{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding-top:6px}
+dt{color:var(--muted);font-size:14px}dd{margin:0;font-size:15px;line-height:1.4}
+.el{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;line-height:1.3}
+.el span{display:block;height:10px;border-radius:3px;margin-bottom:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.note{font-size:13px;color:var(--muted);margin:14px 0 0}
+#bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;padding:8px;max-width:calc(100vw - 32px);overflow-x:auto}
+.grp{display:flex;gap:4px;flex:none}
+.grp+.grp{border-left:1px solid var(--line);padding-left:10px}
+button{font:600 15px/1 Mukta,system-ui,sans-serif;min-width:44px;height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--on);color:var(--onInk);border-color:transparent}
+#compass{position:fixed;left:16px;bottom:16px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;padding:0}
+#compass svg{width:46px;height:46px}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels.off{display:none}
+.lab{position:absolute;left:0;top:0;margin:-22px 0 0 -22px;pointer-events:auto;display:flex;align-items:center;gap:7px;height:44px;padding:0 4px 0 15px;background:none;border:0;min-width:0;will-change:transform}
+.lab:hover{border:0}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #fff,0 2px 8px rgba(0,0,0,.45)}
+.lab.on .dot{background:#7a1f2b}
+.tx{background:var(--panel);color:var(--ink);padding:4px 10px;border-radius:999px;font-size:14px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:light-dark(#e4edf1,#21182a);color:var(--title);font:400 26px/1.2 'Yatra One',Georgia,serif;text-align:center;padding:24px;transition:opacity .7s;z-index:9}
+#load.gone{opacity:0;pointer-events:none}
+@media (max-width:760px){
+  #head{top:10px;left:10px;right:10px;max-width:none;padding:10px 14px}
+  h1{font-size:32px}
+  #head p{font-size:13px}
+  #info{top:auto;left:10px;right:10px;bottom:124px;width:auto;max-height:44dvh;padding:14px 16px}
+  #info.hide{display:none}
+  #bar{left:10px;right:10px;bottom:10px;transform:none;max-width:none;gap:6px;padding:6px;flex-wrap:wrap;justify-content:center;overflow:visible}
+  .grp{flex-wrap:wrap;justify-content:center}
+  .grp+.grp{border-left:0;padding-left:0}
+  button{padding:0 10px;font-size:14px}
+  #compass{left:auto;right:10px;bottom:124px;width:52px;height:52px}
+  .tx{font-size:13px;padding:3px 8px}
+}
+@media (min-width:761px){#info.hide{display:none}}
+@media (prefers-reduced-motion:reduce){#load{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="scene" aria-label="3D-Modell der Boudhanath Stupa. Ziehen zum Drehen, Scrollen zum Zoomen." tabindex="0"></canvas>
+<div id="labels" class="off"></div>
+
+<header id="head" class="card">
+  <h1>Boudhanath</h1>
+  <p>Die große Stupa von Kathmandu. Ziehen zum Umrunden, Scrollen oder zwei Finger zum Zoomen, Rechtsklick zum Verschieben.</p>
+</header>
+
+<aside id="info" class="card" aria-live="polite">
+  <h2 id="dTitle">Willkommen zur Kora</h2>
+  <p id="dText">Umrunde die Stupa wie ein Pilger: Ziehe mit Maus oder Finger. Tippe auf einen der goldenen Punkte, um mehr über den jeweiligen Bauteil zu erfahren.</p>
+  <h3>Auf einen Blick</h3>
+  <dl class="facts">
+    <div><dt>Ort</dt><dd>Boudha, rund 11 km nordöstlich des Zentrums von Kathmandu, Nepal</dd></div>
+    <div><dt>Höhe</dt><dd>ca. 36 m – eine der größten Stupas der Welt</dd></div>
+    <div><dt>Ursprung</dt><dd>vermutlich 5./6. Jahrhundert, seither mehrfach erneuert</dd></div>
+    <div><dt>Welterbe</dt><dd>seit 1979 Teil des UNESCO-Welterbes Kathmandutal</dd></div>
+    <div><dt>Erdbeben</dt><dd>2015 schwer beschädigt, Spitze neu errichtet, 2016 wiedereröffnet</dd></div>
+    <div><dt>Bedeutung</dt><dd>Zentrum des tibetischen Buddhismus in Nepal, umgeben von zahlreichen Klöstern (Gompas)</dd></div>
+  </dl>
+  <h3>Die fünf Elemente</h3>
+  <ul class="el">
+    <li><span style="background:#f2c230"></span>Sockel<br>Erde</li>
+    <li><span style="background:#2f9e57"></span>Kuppel<br>Wasser</li>
+    <li><span style="background:#d8322c"></span>Spitze<br>Feuer</li>
+    <li><span style="background:#f7f7f2"></span>Schirm<br>Luft</li>
+    <li><span style="background:#2f6fd6"></span>Gajur<br>Äther</li>
+  </ul>
+  <p class="note">Vereinfachtes Modell, nicht in allen Details maßstabsgetreu.</p>
+</aside>
+
+<button id="compass" class="card" title="Nach Norden ausrichten" aria-label="Kompass – Blick von Süden nach Norden">
+  <svg viewBox="-24 -24 48 48" aria-hidden="true"><g id="needle"><path d="M0-19 6 0H-6Z" fill="#c0392b"/><path d="M0 19 6 0H-6Z" fill="#9a8a7c"/></g><circle r="2.5" fill="#fff"/></svg>
+</button>
+
+<nav id="bar" class="card" aria-label="Ansicht">
+  <div class="grp" role="group" aria-label="Blick aus Himmelsrichtung">
+    <button data-dir="N" title="Blick von Norden">N</button>
+    <button data-dir="O" title="Blick von Osten">O</button>
+    <button data-dir="S" title="Blick von Süden">S</button>
+    <button data-dir="W" title="Blick von Westen">W</button>
+    <button data-dir="top" title="Blick von oben auf das Mandala">Oben</button>
+  </div>
+  <div class="grp">
+    <button id="bRot" aria-pressed="true">Rundgang</button>
+    <button id="bTime" aria-pressed="false">Abend</button>
+    <button id="bLab" aria-pressed="false">Punkte</button>
+    <button id="bInfo" aria-pressed="true">Info</button>
+  </div>
+</nav>
+
+<div id="load">Die Stupa wird errichtet …</div>
+
+<script>setTimeout(function(){if(!window.__ok){var l=document.getElementById('load');if(l)l.textContent='Die 3D-Ansicht konnte nicht geladen werden. Bitte lade die Seite neu.'}},15000)</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+{
+const $ = s => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const root = document.documentElement;
+const startDusk = root.dataset.theme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+const narrow = () => innerWidth <= 760;
+
+/* ---------- Renderer, Szene, Kamera ---------- */
+const canvas = $('#scene');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+catch (e) { $('#load').textContent = 'Dein Browser unterstützt kein WebGL – die 3D-Ansicht kann nicht angezeigt werden.'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const env = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 2000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.minDistance = 20; controls.maxDistance = 170;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.autoRotate = !reduce; controls.autoRotateSpeed = 0.45; // im Uhrzeigersinn wie die Kora
+
+/* ---------- Hilfsfunktionen ---------- */
+function ctex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; return t;
+}
+const std = o => new THREE.MeshStandardMaterial(o);
+function mesh(geo, mat, cast = true, recv = true) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; return m; }
+function extrude(shape, h, mat) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 48 });
+  g.rotateX(-Math.PI / 2); return mesh(g, mat);
+}
+function stepped(a, n, d) { // Quadrat mit stufenförmig eingezogenen Ecken (Mandala-Grundriss)
+  const pts = [];
+  for (let q = 0; q < 4; q++) {
+    const c = Math.round(Math.cos(q * Math.PI / 2)), s = Math.round(Math.sin(q * Math.PI / 2));
+    const corner = [[a, a - n * d]];
+    for (let k = 1; k <= n; k++) { corner.push([a - k * d, a - (n - k + 1) * d]); corner.push([a - k * d, a - (n - k) * d]); }
+    for (const [x, y] of corner) pts.push(new THREE.Vector2(x * c - y * s, x * s + y * c));
+  }
+  return new THREE.Shape(pts);
+}
+function annulus(r1, r2, a0, a1) {
+  const s = new THREE.Shape(); s.absarc(0, 0, r2, a0, a1, false); s.absarc(0, 0, r1, a1, a0, true); return s;
+}
+
+/* ---------- Materialien ---------- */
+const M = {
+  white: std({ color: 0xf3efe6, roughness: .9 }),
+  coping: std({ color: 0xb59f88, roughness: .95 }),
+  gold: std({ color: 0xe0aa48, metalness: 1, roughness: .26, envMap: env, envMapIntensity: 1.1 }),
+  brass: std({ color: 0xc79a3e, metalness: .9, roughness: .38, envMap: env }),
+  maroon: std({ color: 0x7a1f2b, roughness: .8 }),
+  line: new THREE.LineBasicMaterial({ color: 0x6d6157 })
+};
+M.goldFlat = M.gold.clone(); M.goldFlat.flatShading = true; M.goldFlat.color.set(0xc68d2e); M.goldFlat.roughness = .34;
+M.goldDS = M.gold.clone(); M.goldDS.side = THREE.DoubleSide;
+const lampMat = std({ color: 0x4a2a10, emissive: 0xffa53a, emissiveIntensity: 0 });
+
+/* ---------- Himmel, Licht, Nebel ---------- */
+const skyU = { top: { value: new THREE.Color() }, bottom: { value: new THREE.Color() } };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({
+  uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform vec3 top; uniform vec3 bottom; varying vec3 vP;
+void main(){ float t = pow(clamp(vP.y*1.5+0.03,0.0,1.0),0.7); gl_FragColor = vec4(mix(bottom,top,t),1.0);
+#include <colorspace_fragment>
+}`
+}));
+scene.add(sky);
+scene.fog = new THREE.Fog(0xffffff, 170, 720);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x887766, 1); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 3);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 420 });
+sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
+scene.add(sun, sun.target);
+
+/* ---------- Boden und Platz ---------- */
+const groundTex = ctex(256, 256, (g, w, h) => {
+  g.fillStyle = '#8f8676'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { const s = 110 + Math.random() * 50 | 0; g.fillStyle = `rgba(${s},${s - 8},${s - 20},.35)`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 2 + Math.random() * 5); }
+});
+groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping; groundTex.repeat.set(70, 70);
+scene.add(mesh(new THREE.CircleGeometry(1000, 64).rotateX(-Math.PI / 2), std({ map: groundTex, roughness: 1 }), false, true));
+const paveTex = ctex(512, 512, (g, w, h) => {
+  g.fillStyle = '#8c7d6c'; g.fillRect(0, 0, w, h); const n = 8, s = w / n;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = 168 + Math.random() * 34 | 0; g.fillStyle = `rgb(${v + 18},${v + 8},${v - 8})`; g.fillRect(x * s + 2, y * s + 2, s - 4, s - 4); }
+});
+paveTex.wrapS = paveTex.wrapT = THREE.RepeatWrapping; paveTex.repeat.set(48, 48);
+const plaza = mesh(new THREE.CircleGeometry(98, 96).rotateX(-Math.PI / 2), std({ map: paveTex, roughness: .95 }), false, true);
+plaza.position.y = 0.03; scene.add(plaza);
+
+/* ---------- Stupa (lokale Einheiten, auf ca. 36 m skaliert) ---------- */
+const S = 0.9;
+const stupa = new THREE.Group(); stupa.scale.setScalar(S); scene.add(stupa);
+
+// Drei Mandala-Terrassen
+const TH = 2.2;
+for (const t of [{ a: 34, n: 2, d: 4, y: 0 }, { a: 28, n: 2, d: 3.5, y: 2.2 }, { a: 23, n: 2, d: 3, y: 4.4 }]) { // je 20 Ecken
+  const w = extrude(stepped(t.a, t.n, t.d), TH - 0.3, M.white); w.position.y = t.y; stupa.add(w);
+  const c = extrude(stepped(t.a + 0.3, t.n, t.d), 0.3, M.coping); c.position.y = t.y + TH - 0.3; stupa.add(c);
+}
+
+// Umfassungsmauer mit Gebetsmühlen und Butterlampen
+const dummy = new THREE.Object3D();
+const GAP = 0.07, wheelPos = [], lampPos = [];
+for (let k = 0; k < 4; k++) {
+  const a0 = k * Math.PI / 2 + GAP, a1 = (k + 1) * Math.PI / 2 - GAP;
+  stupa.add(extrude(annulus(43.5, 44.3, a0, a1), 1.9, M.white));
+  const roof = extrude(annulus(43.3, 45.3, a0, a1), 0.28, M.maroon); roof.position.y = 1.9; stupa.add(roof);
+  for (let a = a0 + 0.012; a < a1; a += 0.85 / 44.75) wheelPos.push(-a);
+  for (let a = a0 + 0.02; a < a1; a += 1.5 / 44.3) lampPos.push(-a);
+}
+const wheels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.62, 14), M.brass, wheelPos.length);
+wheelPos.forEach((a, i) => { dummy.position.set(Math.cos(a) * 44.75, 1.05, Math.sin(a) * 44.75); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); wheels.setMatrixAt(i, dummy.matrix); });
+wheels.castShadow = true; stupa.add(wheels);
+const lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.14, 8, 6), lampMat, lampPos.length);
+lampPos.forEach((a, i) => { dummy.position.set(Math.cos(a) * 44.3, 2.3, Math.sin(a) * 44.3); dummy.updateMatrix(); lamps.setMatrixAt(i, dummy.matrix); });
+stupa.add(lamps);
+
+// Zwei Ringe unter der Kuppel und 108 Buddha-Nischen
+const ring1 = mesh(new THREE.CylinderGeometry(21, 21.2, 1.1, 128), M.white); ring1.position.y = 6.6 + 0.55; stupa.add(ring1);
+const ring2 = mesh(new THREE.CylinderGeometry(19.8, 20, 1.1, 128), M.white); ring2.position.y = 7.7 + 0.55; stupa.add(ring2);
+const niches = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.72, 0.16), M.gold, 108);
+for (let i = 0; i < 108; i++) {
+  const th = i / 108 * Math.PI * 2;
+  dummy.position.set(Math.cos(th) * 21.08, 7.15, Math.sin(th) * 21.08); dummy.rotation.set(0, Math.PI / 2 - th, 0); dummy.updateMatrix(); niches.setMatrixAt(i, dummy.matrix);
+}
+stupa.add(niches);
+
+// Kuppel (Anda) mit Safranbögen
+const domeTex = ctex(2048, 512, (g, w, h) => {
+  g.fillStyle = '#f6f3ec'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(120,110,100,${Math.random() * 0.035})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 4 + Math.random() * 34); }
+  g.fillStyle = 'rgba(238,170,40,.55)'; g.fillRect(0, 0, w, h * 0.05);
+  const N = 20, pw = w / N; g.lineCap = 'round';
+  for (let i = 0; i < N; i++) {
+    const cx = i * pw + pw / 2;
+    for (const [y0, amp, col, lw] of [[h * .12, h * .36, 'rgba(232,140,18,.9)', 11], [h * .2, h * .28, 'rgba(244,188,40,.75)', 7]]) {
+      g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(cx - pw / 2, y0);
+      g.quadraticCurveTo(cx - pw / 2, y0 + amp, cx, y0 + amp); g.quadraticCurveTo(cx + pw / 2, y0 + amp, cx + pw / 2, y0); g.stroke();
+    }
+    for (let k = 0; k < 4; k++) {
+      const x = cx + (Math.random() - .5) * pw * .8, y = h * .5 + Math.random() * h * .08;
+      g.strokeStyle = 'rgba(230,150,30,.3)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.random() * 4 - 2, y + 30 + Math.random() * 130); g.stroke();
+    }
+  }
+});
+const dome = mesh(new THREE.SphereGeometry(18.6, 128, 40, 0, Math.PI * 2, 0, Math.PI / 2), std({ map: domeTex, roughness: .85 }));
+dome.scale.y = 0.72; dome.position.y = 8.8; stupa.add(dome);
+
+// Harmika mit den Augen des Buddha
+const eyeTex = ctex(600, 360, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ebc66c'); gr.addColorStop(1, '#cf9b3c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#a8741f'; g.fillRect(0, 0, w, 26); g.fillRect(0, h - 14, w, 14);
+  g.fillStyle = '#f3d88c'; for (let x = 15; x < w; x += 30) { g.beginPath(); g.arc(x, 13, 7, 0, Math.PI * 2); g.fill(); }
+  const eye = (cx, cy, dir) => {
+    const xi = cx - dir * 84, xo = cx + dir * 100;
+    const path = () => { g.beginPath(); g.moveTo(xi, cy); g.quadraticCurveTo(cx, cy - 62, xo, cy + 4); g.quadraticCurveTo(cx, cy + 42, xi, cy); g.closePath(); };
+    path(); g.fillStyle = '#fbfaf5'; g.fill();
+    g.save(); path(); g.clip();
+    g.fillStyle = '#1f2a5c'; g.beginPath(); g.arc(cx - dir * 6, cy + 2, 30, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0b0d18'; g.beginPath(); g.arc(cx - dir * 6, cy + 2, 13, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#dcae52'; g.beginPath(); g.moveTo(xi - 6, cy - 64); g.lineTo(xo + 6, cy - 64); g.lineTo(xo + 6, cy + 3); g.quadraticCurveTo(cx, cy - 22, xi - 6, cy - 1); g.closePath(); g.fill();
+    g.restore();
+    g.strokeStyle = '#14141c'; g.lineJoin = 'round';
+    path(); g.lineWidth = 4; g.stroke();
+    g.lineWidth = 8; g.beginPath(); g.moveTo(xi, cy - 1); g.quadraticCurveTo(cx, cy - 22, xo, cy + 3); g.stroke();
+    g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(xi - 6, cy - 46); g.quadraticCurveTo(cx, cy - 118, xo + 8, cy - 40); g.stroke();
+  };
+  eye(w / 2 - 130, 185, -1); eye(w / 2 + 130, 185, 1);
+  g.fillStyle = '#fbfaf5'; g.beginPath(); g.arc(w / 2, 112, 14, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#1f2a5c'; g.beginPath(); g.arc(w / 2, 112, 9, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#a3261f'; g.lineWidth = 13; g.lineCap = 'round'; g.beginPath();
+  g.moveTo(w / 2 - 20, 186); g.bezierCurveTo(w / 2 - 24, 150, w / 2 + 26, 148, w / 2 + 20, 186);
+  g.bezierCurveTo(w / 2 + 15, 215, w / 2 - 8, 222, w / 2, 250); g.bezierCurveTo(w / 2 + 6, 272, w / 2 + 22, 288, w / 2 + 30, 300); g.stroke();
+});
+const eyeMat = std({ map: eyeTex, roughness: .5, metalness: .3, envMap: env, envMapIntensity: .6 });
+const box = (w, h, d, mat, y) => { const m = mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.y = y + h / 2; stupa.add(m); return m; };
+box(7.4, 1.0, 7.4, M.white, 21.7);
+box(6.8, 0.45, 6.8, M.gold, 22.7);
+const harmika = mesh(new THREE.BoxGeometry(6, 3.6, 6), [eyeMat, eyeMat, M.gold, M.gold, eyeMat, eyeMat]);
+harmika.position.y = 23.15 + 1.8; stupa.add(harmika);
+box(6.8, 0.45, 6.8, M.gold, 26.75);
+
+// 13 vergoldete Stufen
+let ty = 27.2; const tierH = 0.62;
+for (let i = 0; i < 13; i++) {
+  const s0 = 5.6 - i * 0.28, s1 = s0 - 0.22;
+  const g = new THREE.CylinderGeometry(s1 / Math.SQRT2, s0 / Math.SQRT2, tierH, 4, 1); g.rotateY(Math.PI / 4);
+  const m = mesh(g, M.goldFlat); m.position.y = ty + tierH / 2; stupa.add(m); ty += tierH;
+}
+
+// Goldene Torana-Tafeln vor der Spitze
+const torTex = ctex(256, 340, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#f6d77f'); gr.addColorStop(.5, '#d9a443'); gr.addColorStop(1, '#a8741f'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,240,190,.5)'; g.beginPath(); g.arc(w / 2, h * .44, 74, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(110,70,15,.6)';
+  g.beginPath(); g.arc(w / 2, h * .35, 20, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(w / 2, h * .29, 9, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(w / 2 - 24, h * .4); g.quadraticCurveTo(w / 2 - 58, h * .52, w / 2 - 70, h * .66); g.lineTo(w / 2 + 70, h * .66); g.quadraticCurveTo(w / 2 + 58, h * .52, w / 2 + 24, h * .4); g.closePath(); g.fill();
+  for (let i = -3; i <= 3; i++) { g.beginPath(); g.ellipse(w / 2 + i * 22, h * .72, 13, 9, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = 'rgba(255,235,170,.85)';
+  for (let y = 24; y < h - 10; y += 22) { g.beginPath(); g.arc(16, y, 4, 0, 7); g.fill(); g.beginPath(); g.arc(w - 16, y, 4, 0, 7); g.fill(); }
+});
+const tShape = new THREE.Shape();
+tShape.moveTo(-1.7, 0); tShape.lineTo(1.7, 0); tShape.lineTo(1.7, 2.6); tShape.quadraticCurveTo(1.7, 4.0, 0, 4.5); tShape.quadraticCurveTo(-1.7, 4.0, -1.7, 2.6); tShape.closePath();
+const tGeo = new THREE.ShapeGeometry(tShape, 16);
+{ const uv = tGeo.attributes.uv, p = tGeo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + 1.7) / 3.4, p.getY(i) / 4.5); }
+const torMat = std({ map: torTex, metalness: .85, roughness: .35, envMap: env, side: THREE.DoubleSide });
+for (let k = 0; k < 4; k++) {
+  const piv = new THREE.Group(); piv.rotation.y = k * Math.PI / 2;
+  const t = mesh(tGeo, torMat); t.position.set(0, 27.25, 3.1); t.rotation.x = -0.1; piv.add(t); stupa.add(piv);
+}
+
+// Schirm (Chhatra) und Gajur
+const neck = mesh(new THREE.CylinderGeometry(0.75, 0.95, 0.6, 24), M.gold); neck.position.y = ty + 0.3; stupa.add(neck);
+const umb = mesh(new THREE.ConeGeometry(2.7, 1.1, 40, 1, true), M.goldDS); umb.position.y = ty + 1.0; stupa.add(umb);
+const fringe = mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.4, 40, 1, true), M.goldDS); fringe.position.y = ty + 0.25; stupa.add(fringe);
+const gProf = [[0, 0], [.55, 0], [.6, .25], [.38, .5], [.62, .85], [.66, 1.15], [.45, 1.5], [.22, 1.75], [.3, 1.95], [.16, 2.3], [.05, 2.8], [0, 2.9]].map(([x, y]) => new THREE.Vector2(x, y));
+const gajur = mesh(new THREE.LatheGeometry(gProf, 32), M.gold); gajur.position.y = ty + 1.4; stupa.add(gajur);
+
+
+/* ---------- Treppen, Löwen, Elefanten, Hariti-Schrein, Chörten ---------- */
+const stoneMat = std({ color: 0x9a948a, roughness: .9 }), stepMat = std({ color: 0xcfc6b8, roughness: .9 });
+const obstacles = []; // für die Gebetsfahnen: {x, z, r, h}
+const SW = 4; // Treppenbreite
+function lion(parent, x, y, z) {
+  const g = new THREE.Group(); g.position.set(x, y, z);
+  const part = (geo, px, py, pz) => { const m = mesh(geo, stoneMat); m.position.set(px, py, pz); g.add(m); };
+  part(new THREE.BoxGeometry(0.62, 0.25, 0.9), 0, 0.125, 0);
+  part(new THREE.BoxGeometry(0.46, 0.5, 0.7), 0, 0.5, 0.05);
+  part(new THREE.SphereGeometry(0.34, 14, 10), 0, 0.92, -0.15);
+  part(new THREE.SphereGeometry(0.24, 14, 10), 0, 1.0, -0.36);
+  parent.add(g);
+}
+function flight(parent, y0, y1, zEdge) {
+  const n = Math.max(3, Math.round((y1 - y0) / 0.2)), r = (y1 - y0) / n, tread = 0.32, run = n * tread, zStart = zEdge - run;
+  for (let i = 0; i < n; i++) {
+    const h = (i + 1) * r, b = mesh(new THREE.BoxGeometry(SW, h, tread), stepMat);
+    b.position.set(0, y0 + h / 2, zStart + i * tread + tread / 2); parent.add(b);
+  }
+  const sh = new THREE.Shape([new THREE.Vector2(-zStart, 0), new THREE.Vector2(-zEdge, 0), new THREE.Vector2(-zEdge, y1 - y0 + 0.5), new THREE.Vector2(-zStart, 0.55)]);
+  for (const sx of [-1, 1]) {
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false }); g.rotateY(Math.PI / 2);
+    const w = mesh(g, M.white); w.position.set(sx > 0 ? SW / 2 : -SW / 2 - 0.5, y0, 0); parent.add(w);
+    lion(parent, sx * (SW / 2 + 0.25), y0 + 0.55, zStart + 0.45);
+  }
+}
+// Treppen und Tore auf allen vier Seiten
+for (let k = 0; k < 4; k++) {
+  const side = new THREE.Group(); side.rotation.y = k * Math.PI / 2; stupa.add(side);
+  flight(side, 0, 2.2, -34); flight(side, 2.2, 4.4, -28); flight(side, 4.4, 6.6, -23); flight(side, 6.6, 7.7, -21.05);
+  for (const x of [-3.4, 3.4]) { const p = mesh(new THREE.BoxGeometry(0.8, 3.6, 0.9), M.white); p.position.set(x, 1.8, -43.9); side.add(p); }
+  const l = mesh(new THREE.BoxGeometry(7.8, 0.7, 1.2), M.maroon); l.position.set(0, 3.95, -43.9); side.add(l);
+  const r = mesh(new THREE.ConeGeometry(0.8, 0.9, 4), M.gold); r.position.set(0, 4.75, -43.9); r.rotation.y = Math.PI / 4; side.add(r);
+}
+
+function elephant(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const part = (geo, px, py, pz, mat = stoneMat) => { const m = mesh(geo, mat); m.position.set(px, py, pz); g.add(m); return m; };
+  part(new THREE.BoxGeometry(1.9, 0.5, 2.9), 0, 0.25, 0);
+  for (const lx of [-0.45, 0.45]) for (const lz of [-0.7, 0.7]) part(new THREE.CylinderGeometry(0.24, 0.26, 1.0, 10), lx, 1.0, lz);
+  const body = part(new THREE.CapsuleGeometry(0.72, 1.1, 4, 12), 0, 1.85, 0.05); body.rotation.x = Math.PI / 2;
+  part(new THREE.SphereGeometry(0.62, 16, 12), 0, 2.15, -1.25);
+  const trunk = part(new THREE.CylinderGeometry(0.12, 0.2, 1.3, 10), 0, 1.45, -1.62); trunk.rotation.x = -0.25;
+  for (const ex of [-1, 1]) { const ear = part(new THREE.SphereGeometry(0.45, 12, 8), ex * 0.55, 2.15, -1.05); ear.scale.set(0.25, 1, 0.9); }
+  part(new THREE.CapsuleGeometry(0.22, 0.5, 3, 8), 0, 3.05, -0.1, M.maroon);
+  part(new THREE.SphereGeometry(0.18, 10, 8), 0, 3.6, -0.1);
+  part(new THREE.BoxGeometry(1.3, 0.12, 1.3), 0, 2.5, -0.05, M.maroon);
+  stupa.add(g); obstacles.push({ x, z, r: 1.8, h: 4 });
+}
+elephant(-4.3, -36.7); elephant(4.3, -36.7);
+
+{ // Schrein der Hariti (Ajima) am Nordeingang
+  const x = -8, z = -40.2, g = new THREE.Group(); g.position.set(x, 0, z);
+  const brick = std({ color: 0x9a3b2a, roughness: .9 }), roofM = M.gold;
+  const part = (geo, mat, py, ry = 0) => { const m = mesh(geo, mat); m.position.y = py; m.rotation.y = ry; g.add(m); return m; };
+  part(new THREE.BoxGeometry(3.2, 0.45, 3.2), stoneMat, 0.225);
+  part(new THREE.BoxGeometry(2.3, 2.1, 2.3), brick, 1.5);
+  part(new THREE.ConeGeometry(2.4, 1.0, 4, 1), roofM, 3.05, Math.PI / 4);
+  part(new THREE.BoxGeometry(1.2, 0.8, 1.2), brick, 3.8);
+  part(new THREE.ConeGeometry(1.35, 0.7, 4, 1), roofM, 4.5, Math.PI / 4);
+  part(new THREE.ConeGeometry(0.16, 0.9, 10), roofM, 5.2);
+  stupa.add(g); obstacles.push({ x, z, r: 2.6, h: 6 });
+}
+
+function chorten() {
+  const g = new THREE.Group();
+  const add = (geo, mat, y) => { const m = mesh(geo, mat); m.position.y = y; g.add(m); return m; };
+  add(new THREE.BoxGeometry(2.1, 0.35, 2.1), M.white, 0.175);
+  add(new THREE.BoxGeometry(1.8, 0.3, 1.8), M.white, 0.5);
+  add(new THREE.BoxGeometry(1.5, 0.3, 1.5), M.white, 0.8);
+  const prof = [[0, 0], [0.72, 0], [0.78, 0.15], [0.76, 0.5], [0.62, 0.85], [0.34, 1.05], [0, 1.1]].map(([a, b]) => new THREE.Vector2(a, b));
+  add(new THREE.LatheGeometry(prof, 24), M.white, 0.95);
+  add(new THREE.BoxGeometry(0.62, 0.35, 0.62), M.gold, 2.22);
+  add(new THREE.ConeGeometry(0.3, 1.1, 12), M.gold, 2.95);
+  add(new THREE.CylinderGeometry(0.32, 0.32, 0.07, 12), M.gold, 3.5);
+  add(new THREE.SphereGeometry(0.11, 10, 8), M.gold, 3.64);
+  return g;
+}
+// Vier Chörten auf der Nordseite, zwei auf der Südseite der untersten Terrasse
+const CHORTEN = [[-28.6, -28.6], [28.6, -28.6], [-24.6, -32.6], [24.6, -32.6], [-28.6, 28.6], [28.6, 28.6]];
+for (const [x, z] of CHORTEN) { const c = chorten(); c.position.set(x, 2.2, z); stupa.add(c); obstacles.push({ x, z, r: 1.6, h: 2.2 + 3.7 }); }
+
+/* ---------- Gebetsfahnen ---------- */
+function surf(x, z) {
+  const r = Math.hypot(x, z);
+  let h = 0; if (r < 43) h = 2.2; if (r < 35.5) h = 4.4; if (r < 29) h = 6.6; if (r < 21.2) h = 7.7; if (r < 20) h = 8.8;
+  if (r < 18.6) h = 8.8 + 13.39 * Math.sqrt(1 - (r / 18.6) ** 2);
+  for (const o of obstacles) if (Math.hypot(x - o.x, z - o.z) < o.r) h = Math.max(h, o.h);
+  return h;
+}
+const NS = 20, A_Y = 35.4, E_R = 44.3, E_Y = 2.3, SAG = 2.2;
+const FCOL = [0x2f6fd6, 0xf7f7f2, 0xd8322c, 0x2f9e57, 0xf2c230].map(c => new THREE.Color(c));
+const strings = [], flags = [];
+const DOWN = new THREE.Vector3(0, -1, 0);
+for (let s = 0; s < NS; s++) {
+  const ang = (s + 0.5) / NS * Math.PI * 2, cx = Math.cos(ang), cz = Math.sin(ang), pts = [];
+  for (let i = 0; i <= 160; i++) {
+    const t = i / 160, r = 1 + (E_R - 1) * t;
+    let y = A_Y + (E_Y - A_Y) * t - SAG * 4 * t * (1 - t); y = Math.max(y, surf(cx * r, cz * r) + 0.3);
+    pts.push(new THREE.Vector3(cx * r, y, cz * r));
+  }
+  strings.push(pts);
+  stupa.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), M.line));
+  let acc = 0.4, n = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const seg = pts[i].distanceTo(pts[i - 1]); acc += seg;
+    while (acc >= 0.78) {
+      acc -= 0.78;
+      const p = pts[i].clone().lerp(pts[i - 1], Math.min(acc / seg, 1));
+      const r = Math.hypot(p.x, p.z); if (r < 3 || r > 43.4) continue;
+      const tg = pts[i].clone().sub(pts[i - 1]).normalize();
+      const d = DOWN.clone().addScaledVector(tg, -tg.dot(DOWN)).normalize();
+      flags.push({ p, t: tg, d, n: new THREE.Vector3().crossVectors(tg, d), ph: Math.random() * 6.28, c: FCOL[n++ % 5] });
+    }
+  }
+}
+const flagGeo = new THREE.PlaneGeometry(0.5, 0.62); flagGeo.translate(0, -0.36, 0);
+const flagMesh = new THREE.InstancedMesh(flagGeo, std({ side: THREE.DoubleSide, roughness: .85 }), flags.length);
+flagMesh.castShadow = true; flagMesh.frustumCulled = false;
+flags.forEach((f, i) => flagMesh.setColorAt(i, f.c));
+stupa.add(flagMesh);
+const FX = new THREE.Vector3(), FY = new THREE.Vector3(), FZ = new THREE.Vector3(), FM = new THREE.Matrix4();
+function updFlags(time) {
+  for (let i = 0; i < flags.length; i++) {
+    const f = flags[i], a = 0.3 + 0.28 * Math.sin(time * 1.8 + f.ph), c = Math.cos(a), s = Math.sin(a);
+    FY.copy(f.d).multiplyScalar(-c).addScaledVector(f.n, -s);
+    FZ.crossVectors(f.t, FY); FM.makeBasis(f.t, FY, FZ); FM.setPosition(f.p); flagMesh.setMatrixAt(i, FM);
+  }
+  flagMesh.instanceMatrix.needsUpdate = true;
+}
+updFlags(0);
+
+/* ---------- Häuserring, Tor, Hügel ---------- */
+const facadeTex = ctex(128, 128, (g, w, h) => {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(0, h - 10, w, 10);
+  g.fillStyle = '#3a2316'; g.fillRect(34, 26, 60, 72); g.fillStyle = '#1b120d'; g.fillRect(42, 34, 44, 56);
+  g.strokeStyle = '#6a4630'; g.lineWidth = 3;
+  for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(42 + i * 11, 34); g.lineTo(42 + i * 11, 90); g.stroke(); }
+  g.beginPath(); g.moveTo(42, 62); g.lineTo(86, 62); g.stroke();
+});
+const glowTex = ctex(128, 128, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(44, 36, 40, 52); });
+const PAL = ['#efe5d3', '#dcc29b', '#b8563d', '#e9dbb2', '#f4f1ea', '#c98d6c', '#a9bccb', '#e3b9a5', '#d6c7a1'];
+const roofMat = std({ color: 0x8b8178, roughness: 1 }), tankMat = std({ color: 0x1d1d1f, roughness: .6 });
+const houses = [];
+const rep = (t, x, y) => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(x, y); c.needsUpdate = true; return c; };
+const NB = 64, RB = 102;
+for (let i = 0; i < NB; i++) {
+  const th = i / NB * Math.PI * 2; if (Math.abs(th - Math.PI / 2) < 0.07) continue;
+  const W = 2 * Math.PI * RB / NB - 0.5, D = 10 + Math.random() * 5, H = Math.random() < .12 ? 15 : 6 + Math.floor(Math.random() * 3) * 3;
+  const col = PAL[Math.random() * PAL.length | 0];
+  const mk = (x) => std({ color: col, map: rep(facadeTex, x, H / 3), emissive: 0xffb066, emissiveMap: rep(glowTex, x, H / 3), emissiveIntensity: 0, roughness: .95 });
+  const front = mk(Math.max(1, Math.round(W / 3.2))), side = mk(Math.max(1, Math.round(D / 3.2)));
+  const b = mesh(new THREE.BoxGeometry(W, H, D), [side, side, roofMat, roofMat, front, front]);
+  const R = RB + D / 2; b.position.set(Math.cos(th) * R, H / 2, Math.sin(th) * R); b.rotation.y = Math.PI / 2 - th; scene.add(b);
+  if (Math.random() < .5) { const tk = mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.4, 12), tankMat); tk.position.set((Math.random() - .5) * W * .6, H / 2 + 0.7, (Math.random() - .5) * D * .6); b.add(tk); }
+  houses.push({ mats: [front, side], k: Math.random() < .65 ? .5 + Math.random() * .8 : 0 });
+}
+{ // Eingangstor im Süden
+  const wm = M.white;
+  for (const x of [-4.5, 4.5]) { const p = mesh(new THREE.BoxGeometry(1.4, 7.4, 1.4), wm); p.position.set(x, 3.7, 104); scene.add(p); }
+  const l = mesh(new THREE.BoxGeometry(11, 1.6, 2), M.maroon); l.position.set(0, 8.2, 104); scene.add(l);
+  const r = mesh(new THREE.BoxGeometry(12.4, 0.45, 3.2), std({ color: 0x4a2a1e, roughness: .9 })); r.position.set(0, 9.2, 104); scene.add(r);
+  const c = mesh(new THREE.ConeGeometry(1.1, 1.6, 4), M.gold); c.position.set(0, 10.2, 104); c.rotation.y = Math.PI / 4; scene.add(c);
+}
+function ridge(R, base, amp, seed, col, snow) {
+  const N = 200, pos = [], cols = [], idx = [], c0 = new THREE.Color(col), cs = new THREE.Color(0xf4f6fa);
+  for (let i = 0; i <= N; i++) {
+    const a = i / N * Math.PI * 2;
+    let h = base + amp * (0.3 + 0.3 * Math.sin(a * 3 + seed) + 0.25 * Math.sin(a * 7 + seed * 2) + 0.15 * Math.sin(a * 17 + seed * 3));
+    if (snow) h *= 1 + 0.9 * Math.max(0, -Math.sin(a)) ** 2; // höher im Norden: Himalaya
+    pos.push(R * Math.cos(a), -2, R * Math.sin(a), R * Math.cos(a), h, R * Math.sin(a));
+    const top = c0.clone().lerp(cs, snow ? THREE.MathUtils.smoothstep(h, 90, 190) * 0.9 : 0); cols.push(c0.r, c0.g, c0.b, top.r, top.g, top.b);
+  }
+  for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx); g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+}
+ridge(340, 22, 48, 1, 0x5f7462, false);
+ridge(480, 55, 110, 4, 0x8396ab, true);
+
+/* ---------- Pilger auf der Kora: kleine laufende Figuren ---------- */
+const NW = 170, walkers = [];
+const SHIRT = ['#2f4f7f', '#d9c9a3', '#556b2f', '#c8553d', '#e0b23a', '#3d3d3d', '#f0ece2', '#7a5c8e', '#2e7d7a', '#b04a6a'];
+const PANTS = ['#2b2b33', '#3d4a63', '#5a4a3a', '#6b6b6b', '#1f2a44', '#4a3b52'];
+const SKIN = ['#c68a5a', '#a8714a', '#e0b48a', '#8d5a3b'];
+const limb = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(0, -h / 2, 0); return g; }; // Drehpunkt oben (Hüfte/Schulter)
+const pMat = std({ roughness: .9 });
+const inst = geo => { const m = new THREE.InstancedMesh(geo, pMat, NW); m.castShadow = true; m.frustumCulled = false; scene.add(m); return m; };
+const P = {
+  torso: inst(new THREE.BoxGeometry(0.36, 0.58, 0.22)),
+  head: inst(new THREE.SphereGeometry(0.12, 12, 9)),
+  legL: inst(limb(0.13, 0.82, 0.14)), legR: inst(limb(0.13, 0.82, 0.14)),
+  armL: inst(limb(0.1, 0.6, 0.1)), armR: inst(limb(0.1, 0.6, 0.1))
+};
+const pick = a => new THREE.Color(a[Math.random() * a.length | 0]);
+let nMonks = 0;
+for (let i = 0; i < NW; i++) {
+  const monk = Math.random() < .3, slow = Math.random() < .15;
+  walkers.push({ r: 42.5 + Math.random() * 16, a: Math.random() * Math.PI * 2, v: slow ? 0.45 + Math.random() * 0.2 : 0.9 + Math.random() * 0.6,
+    s: 0.88 + Math.random() * 0.17, ph: Math.random() * 6.28, monk, ri: monk ? nMonks++ : -1 });
+  const top = monk ? new THREE.Color('#8a1e2a') : pick(SHIRT);
+  P.torso.setColorAt(i, top); P.armL.setColorAt(i, top); P.armR.setColorAt(i, top);
+  const leg = monk ? new THREE.Color('#7a1a25') : pick(PANTS); P.legL.setColorAt(i, leg); P.legR.setColorAt(i, leg);
+  P.head.setColorAt(i, pick(SKIN));
+}
+const robeGeo = new THREE.CylinderGeometry(0.2, 0.32, 0.78, 12); robeGeo.translate(0, -0.39, 0);
+const robes = new THREE.InstancedMesh(robeGeo, std({ color: 0x7e1c28, roughness: .95 }), Math.max(1, nMonks));
+robes.castShadow = true; robes.frustumCulled = false; robes.count = nMonks; scene.add(robes);
+const QB = new THREE.Quaternion(), YAX = new THREE.Vector3(0, 1, 0), PB = new THREE.Vector3(), SB = new THREE.Vector3();
+const MB = new THREE.Matrix4(), ML = new THREE.Matrix4(), MO = new THREE.Matrix4();
+function setPart(m, i, x, y, z, rx) { ML.makeRotationX(rx); ML.setPosition(x, y, z); MO.multiplyMatrices(MB, ML); m.setMatrixAt(i, MO); }
+function updWalkers(dt) {
+  for (let i = 0; i < NW; i++) {
+    const w = walkers[i];
+    w.a += w.v * dt / w.r;          // zunehmender Winkel = im Uhrzeigersinn von oben
+    w.ph += w.v * dt * 4.5;         // Schrittfrequenz passend zur Geschwindigkeit
+    const sw = Math.sin(w.ph), amp = Math.min(0.6, 0.3 + w.v * 0.22), bob = Math.abs(Math.cos(w.ph)) * 0.035;
+    PB.set(Math.cos(w.a) * w.r, bob * w.s, Math.sin(w.a) * w.r); QB.setFromAxisAngle(YAX, -w.a); SB.setScalar(w.s);
+    MB.compose(PB, QB, SB);
+    setPart(P.legL, i, -0.09, 0.86, 0, sw * amp);
+    setPart(P.legR, i, 0.09, 0.86, 0, -sw * amp);
+    setPart(P.torso, i, 0, 1.15, 0, 0.05);
+    setPart(P.armL, i, -0.245, 1.42, 0, -sw * amp * 0.8);
+    setPart(P.armR, i, 0.245, 1.42, 0, sw * amp * 0.8);
+    setPart(P.head, i, 0, 1.58, 0.02, 0);
+    if (w.monk) setPart(robes, w.ri, 0, 0.9, 0, 0);
+  }
+  for (const k in P) P[k].instanceMatrix.needsUpdate = true;
+  robes.instanceMatrix.needsUpdate = true;
+}
+updWalkers(0);
+
+/* ---------- Tag und Abend ---------- */
+const MODES = {
+  day: { top: '#3f86d0', bottom: '#e4edf1', fog: '#dfe7ea', sun: '#fff1dc', sunI: 3.3, dir: [0.55, 0.75, 0.37], hs: '#d6e6f5', hg: '#8b7a64', hI: 1.25, exp: 1.0, lamp: 0, win: 0, gold: 1.1 },
+  dusk: { top: '#141c48', bottom: '#e88a58', fog: '#8a6a78', sun: '#ffad73', sunI: 1.8, dir: [-0.85, 0.24, 0.2], hs: '#5d6299', hg: '#2e2220', hI: .7, exp: 1.1, lamp: 4, win: 1.4, gold: .5 }
+};
+let dusk = false;
+function setMode(night) {
+  dusk = night; const m = night ? MODES.dusk : MODES.day;
+  skyU.top.value.set(m.top); skyU.bottom.value.set(m.bottom); scene.fog.color.set(m.fog);
+  sun.color.set(m.sun); sun.intensity = m.sunI; sun.position.set(...m.dir).multiplyScalar(170);
+  hemi.color.set(m.hs); hemi.groundColor.set(m.hg); hemi.intensity = m.hI;
+  renderer.toneMappingExposure = m.exp; lampMat.emissiveIntensity = m.lamp;
+  for (const h of houses) for (const mm of h.mats) mm.emissiveIntensity = h.k * m.win;
+  for (const g of [M.gold, M.goldFlat, M.goldDS, M.brass, torMat]) g.envMapIntensity = m.gold;
+  document.body.style.background = m.fog;
+  $('#bTime').setAttribute('aria-pressed', night);
+}
+
+/* ---------- Hotspots ---------- */
+const HOT = [
+  { id: 'augen', name: 'Augen des Buddha', kind: 'quad', r: 3.08, y: 25.2, dist: 32, camY: 23, ty: 22.5,
+    text: 'Von allen vier Seiten des Turms (Harmika) blicken die Augen des Buddha über das Tal – Sinnbild seiner allsehenden Weisheit. Was wie eine Nase aussieht, ist die nepalesische Ziffer Eins (१), ein Zeichen für Einheit und den einen Weg zur Erleuchtung. Darüber sitzt das dritte Auge.' },
+  { id: 'spitze', name: '13 Stufen', kind: 'quad', r: 2.4, y: 31.5, dist: 36, camY: 29, ty: 27, off: 0,
+    text: 'Die vergoldete Spitze steigt in 13 Stufen auf. Sie stehen für die Stufen, die ein Mensch auf dem Weg zur Erleuchtung durchläuft. Am Fuß der Spitze lehnen auf jeder Seite verzierte goldene Tafeln (Toranas).' },
+  { id: 'gajur', name: 'Schirm & Gajur', kind: 'axis', r: 0, y: 38.8, dist: 30, camY: 36, ty: 32,
+    text: 'Ganz oben krönen ein goldener Schirm (Chhatra), Zeichen von Schutz und Würde, und der Aufsatz Gajur die Stupa. Von hier spannen sich die Gebetsfahnen hinunter bis zur Umfassungsmauer.' },
+  { id: 'kuppel', name: 'Kuppel', kind: 'free', off: 0.35, r: 13, y: 18.5, dist: 62, camY: 26, ty: 14,
+    text: 'Die weiße, halbkugelförmige Kuppel (Anda) steht für das Element Wasser. Zu Festen wird sie neu gekalkt und mit Safranwasser bemalt – so entstehen die gelben Bögen, die an Lotusblätter erinnern.' },
+  { id: 'fahnen', name: 'Gebetsfahnen', kind: 'flag', off: -0.55, dist: 70, camY: 20, ty: 14,
+    text: 'Gebetsfahnen in Blau, Weiß, Rot, Grün und Gelb spannen sich von der Spitze herab. Die fünf Farben stehen für die fünf Elemente; der Wind trägt die aufgedruckten Gebete und Mantras in die Welt.' },
+  { id: 'nischen', name: '108 Buddha-Nischen', kind: 'free', off: -0.25, r: 21.3, y: 7.15, dist: 42, camY: 10, ty: 7,
+    text: 'Rund um den Fuß der Kuppel sitzen 108 kleine Buddha-Figuren in Nischen. 108 ist im Buddhismus eine heilige Zahl – auch Gebetsketten (Malas) haben 108 Perlen.' },
+  { id: 'terrassen', name: 'Mandala-Terrassen', kind: 'free', off: 0.45, r: 30.5, y: 4.4, dist: 75, camY: 16, ty: 5,
+    text: 'Drei gestufte Terrassen mit je 20 Ecken bilden von oben betrachtet ein Mandala, ein Abbild des Kosmos. Besucher können über die Treppen auf allen vier Seiten auf die Terrassen steigen und die Kuppel aus der Nähe umrunden. Probiere die Ansicht „Oben“.' },
+  { id: 'treppe', name: 'Treppen', kind: 'fixed', pos: [0, 3.4, -30.5], dist: 30, camY: 9, ty: 0,
+    text: 'Auf allen vier Seiten führen Treppen über die drei Terrassen bis an den Fuß der Kuppel, gesäumt von steinernen Löwen. Der Hauptzugang liegt im Norden neben dem kleinen Schrein der Göttin Hariti (Ajima); dort stehen zwei Elefanten mit Reitern.' },
+  { id: 'chorten', name: 'Kleine Chörten', kind: 'fixed', pos: [-24.6, 6.3, -32.6], dist: 15, camY: 4, ty: -2,
+    text: 'Auf den Ecken der untersten Terrasse stehen kleine Chörten, wie man die Stupas im Tibetischen nennt: vier auf der Nordseite, zwei auf der Südseite. Wie die große Stupa tragen sie eine vergoldete Spitze mit Schirm.' },
+  { id: 'muehlen', name: 'Gebetsmühlen', kind: 'free', off: -0.12, r: 45.3, y: 1.1, dist: 58, camY: 5, ty: 2.5,
+    text: 'In der Mauer rund um die Stupa drehen sich Gebetsmühlen. Pilger setzen sie in Bewegung, während sie die Stupa im Uhrzeigersinn umrunden – die Kora. Jede Drehung gilt als gesprochenes Gebet.' }
+];
+const labBox = $('#labels');
+labBox.innerHTML = HOT.map((h, i) => `<button class="lab" data-i="${i}" aria-label="${h.name}"><span class="dot"></span><span class="tx">${h.name}</span></button>`).join('');
+const labEls = [...labBox.querySelectorAll('.lab')];
+const V = new THREE.Vector3();
+const camAz = () => Math.atan2(camera.position.x, camera.position.z);
+function hotAz(h, az) {
+  if (h.kind === 'fixed') return Math.atan2(h.pos[0], h.pos[2]);
+  if (h.kind === 'quad') return Math.round(az / (Math.PI / 2)) * (Math.PI / 2);
+  return az + (h.off || 0) * Math.min(1, camera.aspect * 1.4);
+}
+function flagPoint(a) {
+  const ang = Math.atan2(Math.cos(a), Math.sin(a));
+  let s = Math.round(ang / (Math.PI * 2) * NS - 0.5); s = ((s % NS) + NS) % NS;
+  return strings[s][96];
+}
+function hotPos(h, az, out) {
+  const a = hotAz(h, az);
+  if (h.kind === 'fixed') out.set(...h.pos);
+  else if (h.kind === 'flag') out.copy(flagPoint(a));
+  else out.set(Math.sin(a) * h.r, h.y, Math.cos(a) * h.r);
+  return out.multiplyScalar(S);
+}
+let showLabels = false;
+function placeLabels() {
+  if (!showLabels) return;
+  const az = camAz(), W = innerWidth, H = innerHeight;
+  const fromTop = camera.position.clone().sub(controls.target).normalize().y > 0.88;
+  for (let i = 0; i < HOT.length; i++) {
+    hotPos(HOT[i], az, V).project(camera);
+    const el = labEls[i];
+    const hp = HOT[i], behind = hp.kind === 'fixed' && hp.pos[0] * camera.position.x + hp.pos[2] * camera.position.z < 0;
+    if (V.z > 1 || V.z < -1 || behind || (fromTop && (hp.kind === 'quad' || hp.kind === 'axis'))) { el.style.visibility = 'hidden'; continue; }
+    el.style.visibility = '';
+    el.style.transform = `translate(${((V.x * .5 + .5) * W).toFixed(1)}px,${((-V.y * .5 + .5) * H).toFixed(1)}px)`;
+  }
+}
+
+/* ---------- Kamerafahrten ---------- */
+let fly = null;
+const viewDist = () => 94;
+function flyTo(pos, tgt, dur = 1500) {
+  if (reduce) { camera.position.copy(pos); controls.target.copy(tgt); controls.update(); return; }
+  const s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  const s1 = new THREE.Spherical().setFromVector3(pos.clone().sub(tgt));
+  let dT = s1.theta - s0.theta; dT = Math.atan2(Math.sin(dT), Math.cos(dT));
+  fly = { s0, s1, dT, t0: controls.target.clone(), t1: tgt.clone(), start: performance.now(), dur };
+}
+const SP = new THREE.Spherical(), TP = new THREE.Vector3();
+function stepFly(now) {
+  const k = Math.min(1, (now - fly.start) / fly.dur), e = k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+  SP.set(fly.s0.radius + (fly.s1.radius - fly.s0.radius) * e, fly.s0.phi + (fly.s1.phi - fly.s0.phi) * e, fly.s0.theta + fly.dT * e);
+  TP.copy(fly.t0).lerp(fly.t1, e); controls.target.copy(TP);
+  camera.position.setFromSpherical(SP).add(TP);
+  if (k >= 1) fly = null;
+}
+function setRotate(on) { controls.autoRotate = on; $('#bRot').setAttribute('aria-pressed', on); }
+function viewFrom(az, dist, camY, tyv) {
+  flyTo(new THREE.Vector3(Math.sin(az) * dist, camY, Math.cos(az) * dist), new THREE.Vector3(0, tyv, 0));
+}
+const DIRS = { N: Math.PI, O: Math.PI / 2, S: 0, W: -Math.PI / 2 };
+for (const b of document.querySelectorAll('[data-dir]')) b.addEventListener('click', () => {
+  setRotate(false);
+  const d = b.dataset.dir;
+  if (d === 'top') flyTo(new THREE.Vector3(0.01, viewDist() * 1.45, 0.6), new THREE.Vector3(0, 6, 0));
+  else { const dist = viewDist(); viewFrom(DIRS[d], dist, dist * 0.27, 15); }
+});
+$('#compass').addEventListener('click', () => { setRotate(false); const dist = Math.min(150, camera.position.distanceTo(controls.target)); viewFrom(0, dist, Math.max(dist * 0.27, 16), 15); });
+
+let active = -1;
+function selectHot(i) {
+  active = i; const h = HOT[i];
+  labEls.forEach((el, j) => el.classList.toggle('on', j === i));
+  $('#dTitle').textContent = h.name; $('#dText').textContent = h.text;
+  setInfo(true); $('#info').scrollTop = 0;
+  setRotate(false);
+  const az = hotAz(h, camAz()) - (h.kind === 'free' || h.kind === 'flag' ? (h.off || 0) * 0.4 : 0);
+  if (h.kind === 'fixed') {
+    const tg = new THREE.Vector3(...h.pos).multiplyScalar(S); tg.y += h.ty;
+    flyTo(new THREE.Vector3(tg.x + Math.sin(az) * h.dist, tg.y + h.camY, tg.z + Math.cos(az) * h.dist), tg);
+  } else viewFrom(az, h.dist, h.camY, h.ty);
+}
+labBox.addEventListener('click', e => { const b = e.target.closest('.lab'); if (b) selectHot(+b.dataset.i); });
+
+function setInfo(on) { $('#info').classList.toggle('hide', !on); $('#bInfo').setAttribute('aria-pressed', on); }
+$('#bInfo').addEventListener('click', () => setInfo($('#info').classList.contains('hide')));
+$('#bRot').addEventListener('click', () => { fly = null; setRotate(!controls.autoRotate); });
+$('#bTime').addEventListener('click', () => setMode(!dusk));
+$('#bLab').addEventListener('click', () => { showLabels = !showLabels; labBox.classList.toggle('off', !showLabels); $('#bLab').setAttribute('aria-pressed', showLabels); });
+controls.addEventListener('start', () => { fly = null; if (controls.autoRotate) setRotate(false); });
+
+/* ---------- Größe, Start, Schleife ---------- */
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = camera.aspect < 0.8 ? 64 : camera.aspect < 1.2 ? 52 : 45; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+{ const d = viewDist(); camera.position.set(Math.sin(0.5) * d, d * 0.27, Math.cos(0.5) * d); controls.target.set(0, 15, 0); }
+if (narrow()) setInfo(false);
+if (reduce) setRotate(false);
+setMode(startDusk);
+
+const needle = $('#needle'), clock = new THREE.Clock();
+let time = 0, first = true, lastAz = 99;
+function frame(now) {
+  const dt = Math.min(clock.getDelta(), 0.05); time += dt;
+  if (fly) stepFly(now);
+  controls.update();
+  const t = controls.target; t.y = THREE.MathUtils.clamp(t.y, 1, 40);
+  const tr = Math.hypot(t.x, t.z); if (tr > 60) { t.x *= 60 / tr; t.z *= 60 / tr; }
+  const p = camera.position; if (Math.hypot(p.x, p.z) > 97 && p.y < 18) p.y = 18; if (p.y < 1.5) p.y = 1.5;
+  if (!reduce) { updFlags(time); updWalkers(dt); }
+  placeLabels();
+  const az = camAz(); if (Math.abs(az - lastAz) > 0.002) { needle.setAttribute('transform', `rotate(${(az * 180 / Math.PI).toFixed(1)})`); lastAz = az; }
+  renderer.render(scene, camera);
+  if (first) { first = false; window.__ok = true; $('#load').classList.add('gone'); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
